@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>MESH リハビリ画像クイズ</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        max-width: 600px;
+        margin: 40px auto;
+        text-align: center;
+      }
+      .count {
+        font-size: 1.2rem;
+        margin-bottom: 8px;
+      }
+      .quiz-index {
+        font-size: 0.9rem;
+        color: #555;
+        margin-bottom: 12px;
+      }
+      .image-wrapper {
+        position: relative;
+        margin: 0 auto;
+        max-width: 400px;
+        border: 1px solid #ccc;
+        overflow: hidden;
+      }
+      .image-wrapper img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .cover {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        opacity: 1;
+        transition: height 0.3s;
+      }
+      .buttons {
+        margin-top: 16px;
+      }
+      .buttons button {
+        padding: 6px 16px;
+        font-size: 1rem;
+        margin: 0 4px;
+      }
+      .answer-box {
+        margin-top: 16px;
+        padding: 8px;
+        min-height: 2em;
+        border: 1px dashed #aaa;
+        font-size: 0.95rem;
+        color: #333;
+        background: #fafafa;
+      }
+      .note {
+        margin-top: 12px;
+        color: #555;
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>腕上げ下げ・画像クイズ</h1>
+
+    <div class="count">
+      カウント: <span id="count">0</span> / <span id="maxSteps">0</span>
+    </div>
+    <div class="quiz-index">
+      問題: <span id="currentIndex">1</span> / <span id="totalQuizzes">1</span>
+    </div>
+
+    <div class="image-wrapper">
+      <img id="quizImage" src="" alt="クイズ画像" />
+      <div class="cover" id="cover"></div>
+    </div>
+
+    <div class="buttons">
+      <button id="resetBtn">リセット</button>
+      <button id="nextBtn">次へ（答えを表示）</button>
+    </div>
+
+
+    <script>
+      async function updateStatus() {
+        try {
+          const res = await fetch("/status");
+          const data = await res.json();
+
+          document.getElementById("count").textContent = data.count;
+          document.getElementById("maxSteps").textContent = data.maxSteps;
+          document.getElementById("currentIndex").textContent =
+            data.currentIndex + 1; 
+          document.getElementById("totalQuizzes").textContent =
+            data.totalQuizzes;
+
+          const img = document.getElementById("quizImage");
+          img.src = "/" + data.image;
+
+          const cover = document.getElementById("cover");
+          const hidePercent = 100 - data.ratio * 100; 
+          cover.style.height = hidePercent + "%";
+
+          const answerBox = document.getElementById("answerBox");
+          if (data.lastAnswer) {
+            answerBox.textContent = "さっきの答え: " + data.lastAnswer;
+          } else {
+            answerBox.textContent =
+              "※ まだ前の問題はありません。次へボタンを押すとここに答えが出ます。";
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      document.getElementById("resetBtn").addEventListener("click", async () => {
+        try {
+          await fetch("/reset", { method: "POST" });
+          updateStatus();
+        } catch (e) {
+          console.error(e);
+        }
+      });
+
+      document.getElementById("nextBtn").addEventListener("click", async () => {
+        try {
+          const res = await fetch("/next", { method: "POST" });
+          const data = await res.json();
+
+          const answerBox = document.getElementById("answerBox");
+          if (data.lastAnswer) {
+            answerBox.textContent = "さっきの答え: " + data.lastAnswer;
+          }
+
+          updateStatus();
+        } catch (e) {
+          console.error(e);
+        }
+      });
+
+      setInterval(updateStatus, 1000);
+      updateStatus();
+    </script>
+  </body>
+</html>
